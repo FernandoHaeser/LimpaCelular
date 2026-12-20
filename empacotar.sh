@@ -1,5 +1,5 @@
 #!/bin/bash
-# Gera dist/LimpaCelular.exe e dist/LimpaCelular-x86_64.AppImage. Precisa de: docker, wine, ImageMagick, curl.
+# Gera dist/LimpaCelular.exe e dist/LimpaCelular-x86_64.AppImage. Precisa de: docker, wine, ImageMagick, curl, python3.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 PY_WIN=3.12.10
@@ -24,4 +24,12 @@ wine "$PY" -m PyInstaller -y --log-level WARN --onefile --windowed --name LimpaC
     --specpath build --workpath build/pyi --distpath dist --exclude-module tkinter \
     limpacelular.py
 [ "$(stat -c %s dist/LimpaCelular.exe)" -gt 5000000 ] || { echo "ERRO: .exe incompleto"; exit 1; }
+
+echo "== Pacotes para distribuir"
+rm -f dist/LimpaCelular.zip dist/LimpaCelular-linux.tar.gz dist/SHA256SUMS
+(cp LEIA-ME.txt LICENSE dist/ && cd dist && chmod +x LimpaCelular-x86_64.AppImage &&
+    python3 -m zipfile -c LimpaCelular.zip LimpaCelular.exe LEIA-ME.txt LICENSE &&
+    tar -czf LimpaCelular-linux.tar.gz LimpaCelular-x86_64.AppImage LEIA-ME.txt LICENSE &&
+    rm LEIA-ME.txt LICENSE &&
+    sha256sum LimpaCelular.zip LimpaCelular-linux.tar.gz > SHA256SUMS)
 ls -lh dist

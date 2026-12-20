@@ -1,0 +1,23 @@
+LimpaCelular - acha, remove e bloqueia adware em celulares Android
+
+COMO USAR
+  Windows: abra LimpaCelular.exe. Se o Windows avisar que o programa é desconhecido,
+           clique em "Mais informações" e depois em "Executar assim mesmo".
+  Linux:   chmod +x LimpaCelular-x86_64.AppImage && ./LimpaCelular-x86_64.AppImage
+           (distribuições com glibc 2.39 ou mais nova, como Ubuntu 24.04)
+
+  1. No celular, ligue a "Depuração USB" (o programa explica em Mais > Como conectar o celular).
+  2. Clique em "Verificar celular". Na primeira vez, aceite baixar o adb (precisa de internet).
+  3. Leia os motivos antes de remover: remover apaga os dados do app no celular.
+
+Nenhuma ferramenta pega tudo. Um resultado limpo não garante que o celular não tem ameaças.
+
+LICENÇAS
+  LimpaCelular: MIT (arquivo LICENSE). Fornecido sem garantia.
+  Este pacote inclui o Qt e o PySide6, (c) The Qt Company, sob a LGPL v3:
+      https://www.gnu.org/licenses/lgpl-3.0.html
+      Código-fonte: https://code.qt.io/  (PySide6 6.8.3: https://pypi.org/project/PySide6/6.8.3/)
+  A lista de apps de espionagem vem de AssoEchap/stalkerware-indicators, CC-BY 4.0:
+      https://github.com/AssoEchap/stalkerware-indicators
+  O adb não acompanha o programa: é baixado do Google, sob os termos do Android SDK:
+      https://developer.android.com/studio/terms
