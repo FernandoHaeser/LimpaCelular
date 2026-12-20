@@ -1,0 +1,132 @@
+"""python teste.py: confere a análise com linhas reais do caso que originou o programa. Não precisa de celular."""
+import datetime as dt
+
+from nucleo import (Erro, agir, anuncios_invasivos, classificar, ler_pacotes, telas_abertas_em_outros)
+
+ADW, JOGO, LEITOR = "com.lhs.loamhollowburrowpuzzle", "com.exemplo.jogo", "pdf.pdfreader.viewer.editor.free"
+
+
+def ev(hora, pacote, classe):
+    return f'    time="2026-12-19 {hora}" type=ACTIVITY_RESUMED package={pacote} class={classe} instanceId=1 flags=0x0'
+
+
+TT = "com.bytedance.sdk.openadsdk.activity.single.TTVideoTerActivity"
+linhas = []
+for i in range(3):  # anúncio do nada, em cima da tela inicial
+    linhas += [ev(f"12:4{i}:00", "com.sec.android.app.launcher", "x.Launcher"), ev(f"12:4{i}:05", ADW, TT)]
+linhas += [ev("12:50:00", JOGO, "com.exemplo.Main"),  # jogo com anúncio normal
+           ev("12:50:10", JOGO, "com.google.android.gms.ads.AdActivity"),
+           ev("12:50:20", "com.android.chrome", "x.Chrome"),  # clicou no anúncio e voltou
+           ev("12:50:30", JOGO, "com.google.android.gms.ads.AdActivity")]
+achados = anuncios_invasivos("\n".join(linhas + linhas))  # repetido, como no dumpsys
+assert list(achados) == [ADW] and len(achados[ADW]) == 3, achados
+
+eventos = ("12-19 12:49:14.667 5373 7911 I wm_create_activity: [0,201427393,452,com.android.chrome/com.google."
+           "android.apps.chrome.IntentDispatcher,android.intent.action.VIEW,NULL,https://x/...,8388608,"
+           f"startActivityAsUser:{ADW}:-1]\n"
+           "12-19 12:49:04.451 5373 7834 I wm_create_activity: [0,85780587,456,com.android.settings/.panel."
+           "SettingsPanelActivity,android.settings.panel.action.WIFI,NULL,NULL,276824064,"
+           f"startActivityAsUser:{ADW}:-1]")
+assert telas_abertas_em_outros(eventos) == {ADW: 2}
+
+pacotes = ler_pacotes(f"""Packages:
+  Package [{ADW}] (1a):
+    versionName=2.1
+    firstInstallTime=2026-12-15 10:24:42
+    User 0: ceDataInode=1 installed=true enabled=0 instant=false
+  Package [{LEITOR}] (2b):
+    versionName=2.2.1
+    firstInstallTime=2026-12-15 10:21:44
+    User 0: ceDataInode=1 installed=true enabled=4 instant=false
+""")
+assert pacotes[ADW]["instalado"] == "2026-12-15 10:24:42" and pacotes[LEITOR]["desativado"]
+pacotes[JOGO] = {"instalado": "2025-01-01 00:00:00", "versao": "1", "desativado": False}
+pacotes["com.bloq"] = {"instalado": "2026-12-19 00:00:00", "versao": "bloqueio", "desativado": False}
+pacotes["com.dti.samsung"] = {"instalado": "2008-12-31 13:00:00", "versao": "8", "desativado": False}
+
+loja = "com.android.vending"
+dados = {"terceiros": {ADW: loja, JOGO: loja, LEITOR: loja, "com.bloq": "null"}, "pacotes": pacotes,
+         "instalados": set(pacotes), "com_icone": {JOGO, LEITOR, ADW}, "sobrepor": set(), "instala": set(),
+         "acessibilidade": set(), "admin": set(), "anuncios": achados, "externas": {ADW: 2},
+         "espioes": {}, "conhecidos": {}}
+apps = {a["pacote"]: a for a in classificar(dados, dt.datetime(2026, 12, 19, 13, 0))}
+assert {p: a["nivel"] for p, a in apps.items()} == {
+    ADW: "PERIGOSO", LEITOR: "SUSPEITO", JOGO: "OK", "com.bloq": "BLOQUEADOR", "com.dti.samsung": "DISPENSÁVEL"}, apps
+
+for app in (apps["com.bloq"], {"pacote": "a.b; reboot", "nivel": "OK", "fabrica": False}):
+    try:
+        agir("remover", app)
+        raise AssertionError("deveria ter recusado " + app["pacote"])
+    except Erro:
+        pass
+# O botão automático só mexe no que é perigoso ou suspeito.
+from nucleo import alvos_da_limpeza
+
+assert {a["pacote"] for a in alvos_da_limpeza(apps.values())} == {ADW, LEITOR}
+# Listas: conhecido vira PERIGOSO sem rastro; espião fica fora do botão automático.
+listados = classificar(dict(dados, anuncios={}, externas={}, conhecidos={ADW: "conhecido"},
+                            espioes={JOGO: "Espião X"}), dt.datetime(2026, 12, 19, 13, 0))
+niveis = {a["pacote"]: a["nivel"] for a in listados}
+assert niveis[ADW] == "PERIGOSO" and niveis[JOGO] == "ESPIÃO" and niveis["com.bloq"] == "BLOQUEADOR", niveis
+assert JOGO not in {a["pacote"] for a in alvos_da_limpeza(listados)}
+
+import os
+import tempfile
+
+import nucleo
+
+with tempfile.TemporaryDirectory() as pasta:
+    nucleo.PASTA, nucleo.CONHECIDOS = pasta, os.path.join(pasta, "conhecidos.txt")
+    nucleo.CONFIAVEIS = os.path.join(pasta, "confiaveis.txt")
+    nucleo.REGISTRO = os.path.join(pasta, "registro.txt")
+    nucleo.anotar(nucleo.CONHECIDOS, ADW)
+    assert nucleo.ler_lista(nucleo.CONHECIDOS) == {ADW}
+    agir("confiar", apps[ADW])  # confiar tira da lista de conhecidos, sem tocar no celular
+    assert nucleo.ler_lista(nucleo.CONHECIDOS) == set() and nucleo.ler_lista(nucleo.CONFIAVEIS) == {ADW}
+    agir("desconfiar", apps[ADW])
+    assert nucleo.ler_lista(nucleo.CONFIAVEIS) == set()
+
+# Confiado some dos alertas e do botão automático; espião continua aparecendo.
+r = classificar(dict(dados, confiaveis={ADW, JOGO}, espioes={JOGO: "Espião X"}), dt.datetime(2026, 12, 19, 13, 0))
+niveis = {a["pacote"]: a["nivel"] for a in r}
+assert niveis[ADW] == "CONFIADO" and niveis[JOGO] == "ESPIÃO", niveis
+assert ADW not in {a["pacote"] for a in alvos_da_limpeza(r) + nucleo.visiveis(r, False)}
+assert len(nucleo.ESPIOES) > 100
+# Por fora da loja: com poder de instalar é suspeito (só desativa); sem ele, conferir; embarcado, nada.
+novo = {"instalado": "2026-01-01 10:00:00", "versao": "1", "desativado": False}
+fora = dict(dados, anuncios={}, externas={}, com_icone=set(),
+            terceiros={"com.solto.loja": "null", "com.solto.app": "com.google.android.packageinstaller",
+                       "com.operadora.app": "com.samsung.android.app.omcagent", "com.fabrica.dicas": "null"},
+            pacotes={"com.solto.loja": dict(novo, pede_instalar=True), "com.solto.app": novo, "com.operadora.app": novo,
+                     "com.fabrica.dicas": dict(novo, instalado="2008-12-31 13:00:00")}, instalados=set())
+r = {a["pacote"]: a for a in classificar(fora, dt.datetime(2026, 12, 19, 13, 0))}
+assert [r[p]["nivel"] for p in ("com.solto.loja", "com.solto.app", "com.operadora.app", "com.fabrica.dicas")] == \
+    ["SUSPEITO", "CONFERIR", "OK", "OK"], r
+assert r["com.solto.loja"]["acao_auto"] == "desativar" and apps[ADW]["acao_auto"] == "bloquear"
+
+# App da Play Store que só declara as permissões não é marcado.
+play = dict(fora, terceiros={"com.play.app": "com.android.vending"},
+            pacotes={"com.play.app": dict(novo, pede_sobrepor=True, pede_instalar=True)})
+assert classificar(play, dt.datetime(2026, 12, 19, 13, 0))[0]["nivel"] == "OK"
+
+# Sobreposição por fora da loja é suspeito; o que veio do F-Droid/Galaxy Store, e a própria loja, não.
+lojas = dict(fora, terceiros={"com.solto.tela": "null", "com.fdroid.app": "org.fdroid.fdroid",
+                              "com.galaxy.app": "com.sec.android.app.samsungapps", "org.fdroid.fdroid": "null"},
+             pacotes={p: dict(novo, pede_sobrepor=p != "org.fdroid.fdroid", pede_instalar=p == "org.fdroid.fdroid")
+                      for p in ("com.solto.tela", "com.fdroid.app", "com.galaxy.app", "org.fdroid.fdroid")})
+r = {a["pacote"]: a for a in classificar(lojas, dt.datetime(2026, 12, 19, 13, 0))}
+assert r["com.solto.tela"]["nivel"] == "SUSPEITO" and r["com.solto.tela"]["acao_auto"] == "desativar", r
+assert all(r[p]["nivel"] == "OK" for p in ("com.fdroid.app", "com.galaxy.app", "org.fdroid.fdroid")), r
+assert nucleo.estados_em("List of devices attached\nadb-X-Y (2)._adb-tls-connect._tcp\tdevice\n\n") == ["device"]
+assert nucleo.estados_em("List of devices attached\nABC\tno permissions (udev); see [x]\n") == ["no"]
+print("tudo certo")
+
+# A fábrica gera um zip válido, com o bloco de assinatura v2 no lugar.
+import io
+import zipfile
+
+from fabrica import criar_bloqueador
+
+apk = criar_bloqueador(ADW)
+assert b"APK Sig Block 42" in apk and zipfile.ZipFile(io.BytesIO(apk)).namelist() == ["AndroidManifest.xml"]
+print("fábrica ok")
