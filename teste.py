@@ -119,6 +119,15 @@ assert r["com.solto.tela"]["nivel"] == "SUSPEITO" and r["com.solto.tela"]["acao_
 assert all(r[p]["nivel"] == "OK" for p in ("com.fdroid.app", "com.galaxy.app", "org.fdroid.fdroid")), r
 assert nucleo.estados_em("List of devices attached\nadb-X-Y (2)._adb-tls-connect._tcp\tdevice\n\n") == ["device"]
 assert nucleo.estados_em("List of devices attached\nABC\tno permissions (udev); see [x]\n") == ["no"]
+from gerar_versao import normalizar
+
+assert normalizar("v1.2.3") == ("1.2.3", (1, 2, 3, 0)) and normalizar("365337a")[1] == (0, 0, 0, 0)
+assert normalizar("2.0-rc1") == ("2.0-rc1", (2, 0, 0, 0))
+try:
+    normalizar("1'); import os #")
+    raise AssertionError("deveria recusar")
+except SystemExit:
+    pass
 print("tudo certo")
 
 # A fábrica gera um zip válido, com o bloco de assinatura v2 no lugar.

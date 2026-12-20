@@ -205,6 +205,8 @@ class Janela(QMainWindow):
 
         topo = QHBoxLayout()
         topo.addWidget(rotulo("LimpaCelular", "nome", False))
+        self.versao = rotulo(nucleo.VERSAO if nucleo.VERSAO == "dev" else "v" + nucleo.VERSAO, "apagado", False)
+        topo.addWidget(self.versao)
         self.aparelho = rotulo("", "apagado", False)
         topo.addWidget(self.aparelho)
         topo.addStretch()
@@ -484,6 +486,7 @@ class Janela(QMainWindow):
 
 def abrir(autoteste=False):
     app = QApplication.instance() or QApplication(sys.argv)
+    app.setApplicationVersion(nucleo.VERSAO)
     app.setStyle("Fusion")  # mesma base nos dois sistemas; as cores vêm da folha acima
     escuro = tema_escuro(app)
     app.setPalette(paleta(TEMAS[escuro]))

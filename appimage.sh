@@ -18,9 +18,11 @@ printf '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/usr/app/limpacelular" 
 chmod +x /tmp/AppDir/AppRun
 printf '[Desktop Entry]\nType=Application\nName=LimpaCelular\nExec=limpacelular\nIcon=limpacelular\nCategories=Utility;\n' \
     > /tmp/AppDir/limpacelular.desktop
+VERSAO=$(cd /src && python3 -c "from _versao import VERSAO; print(VERSAO)")
+echo "X-AppImage-Version=$VERSAO" >> /tmp/AppDir/limpacelular.desktop
 cd /tmp
 wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
 chmod +x appimagetool-x86_64.AppImage
 ./appimagetool-x86_64.AppImage --appimage-extract >/dev/null
-ARCH=x86_64 ./squashfs-root/AppRun --no-appstream AppDir /src/dist/LimpaCelular-x86_64.AppImage
+VERSION="$VERSAO" ARCH=x86_64 ./squashfs-root/AppRun --no-appstream AppDir /src/dist/LimpaCelular-x86_64.AppImage
 chown "$DONO" /src/dist/LimpaCelular-x86_64.AppImage

@@ -3,3 +3,4 @@ dist/
 __pycache__/
 # capturas de aparelhos reais mostram os apps de quem foi verificado
 screenshots/*-real.png
+_versao.py

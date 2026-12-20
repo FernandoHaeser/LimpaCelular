@@ -13,6 +13,11 @@ import zipfile
 import fabrica
 from listas import ESPIOES
 
+try:
+    from _versao import VERSAO  # gerado por gerar_versao.py no build
+except ImportError:
+    VERSAO = "dev"
+
 PASTA = os.path.join(os.path.expanduser("~"), "LimpaCelular")
 REGISTRO = os.path.join(PASTA, "registro.txt")
 WINDOWS = os.name == "nt"
@@ -359,7 +364,7 @@ def verificar():
 
 
 def relatorio(nome, apps):
-    linhas = [f"LimpaCelular - {nome} - {dt.datetime.now():%d/%m/%Y %H:%M}", ""]
+    linhas = [f"LimpaCelular {VERSAO} - {nome} - {dt.datetime.now():%d/%m/%Y %H:%M}", ""]
     for a in apps:
         if a["nivel"] != "OK":
             linhas.append(f"[{a['nivel']}] {a['pacote']}  (instalado {a['instalado']}, origem {a['loja']})")

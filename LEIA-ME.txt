@@ -3,7 +3,7 @@ LimpaCelular - acha, remove e bloqueia adware em celulares Android
 COMO USAR
   Windows: abra LimpaCelular.exe. Se o Windows avisar que o programa é desconhecido,
            clique em "Mais informações" e depois em "Executar assim mesmo".
-  Linux:   chmod +x LimpaCelular-x86_64.AppImage && ./LimpaCelular-x86_64.AppImage
+  Linux:   chmod +x LimpaCelular*.AppImage && ./LimpaCelular*.AppImage
            (distribuições com glibc 2.39 ou mais nova, como Ubuntu 24.04)
 
   1. No celular, ligue a "Depuração USB" (o programa explica em Mais > Como conectar o celular).

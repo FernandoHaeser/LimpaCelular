@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 PY_WIN=3.12.10
 mkdir -p build dist
+python3 gerar_versao.py
 
 magick -background none icone.svg -resize 256x256 build/icone.png
 echo "== AppImage"
@@ -20,7 +21,7 @@ if [ ! -f "$PY" ]; then
 fi
 wine "$PY" -m pip install -q pyinstaller==6.16.0 PySide6-Essentials==6.8.3
 magick icone.svg -define icon:auto-resize=256,64,48,32,16 build/icone.ico
-wine "$PY" -m PyInstaller -y --log-level WARN --onefile --windowed --name LimpaCelular --icon icone.ico \
+wine "$PY" -m PyInstaller -y --log-level WARN --onefile --windowed --name LimpaCelular --icon icone.ico --version-file versao_win.txt \
     --specpath build --workpath build/pyi --distpath dist --exclude-module tkinter \
     limpacelular.py
 [ "$(stat -c %s dist/LimpaCelular.exe)" -gt 5000000 ] || { echo "ERRO: .exe incompleto"; exit 1; }

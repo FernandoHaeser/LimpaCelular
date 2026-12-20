@@ -12,6 +12,8 @@ permissions:
 
 env:
   PYTHONUTF8: "1"
+  # vazio no ensaio manual: gerar_versao.py usa o commit
+  VERSAO_TAG: ${{ github.event.release.tag_name }}
 
 jobs:
   windows:
@@ -34,8 +36,10 @@ jobs:
       - name: Gerar o .exe
         run: |
           mkdir -p build dist
+          echo "VERSAO=$(python gerar_versao.py)" >> "$GITHUB_ENV"
           python icone.py build/icone.ico
           pyinstaller -y --log-level WARN --onefile --windowed --name LimpaCelular --icon "$(pwd -W)/build/icone.ico" \
+              --version-file "$(pwd -W)/build/versao_win.txt" \
               --specpath build --workpath build/pyi --distpath dist --exclude-module tkinter limpacelular.py
       # Sem celular no runner: confere que o .exe abre no Windows de verdade e baixa o adb.
       - name: Abrir o .exe
@@ -49,11 +53,11 @@ jobs:
         run: |
           cp LEIA-ME.txt LICENSE dist/
           cd dist
-          python -m zipfile -c LimpaCelular.zip LimpaCelular.exe LEIA-ME.txt LICENSE
+          python -m zipfile -c "LimpaCelular-$VERSAO-windows.zip" LimpaCelular.exe LEIA-ME.txt LICENSE
       - uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: dist/LimpaCelular.zip
+          path: dist/LimpaCelular-*-windows.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
@@ -80,6 +84,7 @@ jobs:
       - name: Gerar o AppImage
         run: |
           mkdir -p build dist
+          echo "VERSAO=$(python gerar_versao.py)" >> "$GITHUB_ENV"
           python icone.py build/icone.png
           docker run --rm -v "$PWD:/src" -e DONO="$(id -u):$(id -g)" ubuntu:24.04 bash /src/appimage.sh
       - name: Abrir o AppImage
@@ -89,10 +94,11 @@ jobs:
               | tee build/autoteste.txt
           grep "autoteste qt:" build/autoteste.txt
           test -x "$HOME/LimpaCelular/platform-tools/adb"
+          mv dist/LimpaCelular-x86_64.AppImage "dist/LimpaCelular-$VERSAO-x86_64.AppImage"
       - uses: actions/upload-artifact@v7
         with:
           name: linux
-          path: dist/LimpaCelular-x86_64.AppImage
+          path: dist/LimpaCelular-*-x86_64.AppImage
           if-no-files-found: error
 
   anexar:
@@ -111,4 +117,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" LimpaCelular.zip LimpaCelular-x86_64.AppImage --clobber
+        run: gh release upload "$TAG" LimpaCelular-*-windows.zip LimpaCelular-*-x86_64.AppImage --clobber

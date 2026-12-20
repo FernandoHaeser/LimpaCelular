@@ -43,7 +43,7 @@ No Linux, com Docker, Wine, ImageMagick, e curl:
 ```
 
 No GitHub, o workflow **Pacotes** gera o zip do Windows e o AppImage quando uma release é publicada e os anexa a
-ela. Antes de publicar, ensaie em Actions > Pacotes > Run workflow.
+ela. A tag da release (ex.: `v1.0.0`) vira a versão mostrada no programa. Antes de publicar, ensaie em Actions > Pacotes > Run workflow.
 
 Do código-fonte: `pip install PySide6-Essentials` e `python3 limpacelular.py`.
 
