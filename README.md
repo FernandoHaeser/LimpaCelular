@@ -42,6 +42,9 @@ No Linux, com Docker, Wine, ImageMagick, e curl:
 ./empacotar.sh
 ```
 
+No GitHub, o workflow **Pacotes** gera o zip do Windows e o AppImage quando uma release é publicada e os anexa a
+ela. Antes de publicar, ensaie em Actions > Pacotes > Run workflow.
+
 Do código-fonte: `pip install PySide6-Essentials` e `python3 limpacelular.py`.
 
 Testes: `python3 teste.py` e `QT_QPA_PLATFORM=offscreen python3 teste_janela.py`.

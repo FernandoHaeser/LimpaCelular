@@ -1,0 +1,114 @@
+# Gera o zip do Windows e o AppImage do Linux. Numa release publicada, anexa os dois a ela.
+# "Run workflow" (manual) é o ensaio: gera os arquivos como artefatos, sem release.
+name: Pacotes
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller==6.16.0 PySide6-Essentials==6.8.3
+      - name: Testes
+        run: |
+          python teste.py
+          QT_QPA_PLATFORM=offscreen python teste_janela.py
+      - name: Gerar o .exe
+        run: |
+          mkdir -p build dist
+          python icone.py build/icone.ico
+          pyinstaller -y --log-level WARN --onefile --windowed --name LimpaCelular --icon "$(pwd -W)/build/icone.ico" \
+              --specpath build --workpath build/pyi --distpath dist --exclude-module tkinter limpacelular.py
+      # Sem celular no runner: confere que o .exe abre no Windows de verdade e baixa o adb.
+      - name: Abrir o .exe
+        timeout-minutes: 6
+        run: |
+          FOTO="$(pwd -W)/build/tela-windows.png" ./dist/LimpaCelular.exe --autoteste > build/autoteste.txt
+          cat build/autoteste.txt
+          grep -a "autoteste qt:" build/autoteste.txt
+          test -f "$USERPROFILE/LimpaCelular/platform-tools/adb.exe"
+      - name: Zip
+        run: |
+          cp LEIA-ME.txt LICENSE dist/
+          cd dist
+          python -m zipfile -c LimpaCelular.zip LimpaCelular.exe LEIA-ME.txt LICENSE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/LimpaCelular.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tela-windows
+          path: build/tela-windows.png
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libfontconfig1
+          pip install PySide6-Essentials==6.8.3
+      - name: Testes
+        run: |
+          python teste.py
+          QT_QPA_PLATFORM=offscreen python teste_janela.py
+      - name: Gerar o AppImage
+        run: |
+          mkdir -p build dist
+          python icone.py build/icone.png
+          docker run --rm -v "$PWD:/src" -e DONO="$(id -u):$(id -g)" ubuntu:24.04 bash /src/appimage.sh
+      - name: Abrir o AppImage
+        timeout-minutes: 6
+        run: |
+          QT_QPA_PLATFORM=offscreen ./dist/LimpaCelular-x86_64.AppImage --appimage-extract-and-run --autoteste \
+              | tee build/autoteste.txt
+          grep "autoteste qt:" build/autoteste.txt
+          test -x "$HOME/LimpaCelular/platform-tools/adb"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/LimpaCelular-x86_64.AppImage
+          if-no-files-found: error
+
+  anexar:
+    if: github.event_name == 'release'
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{windows,linux}"
+          merge-multiple: true
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" LimpaCelular.zip LimpaCelular-x86_64.AppImage --clobber
