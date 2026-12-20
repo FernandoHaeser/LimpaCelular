@@ -3,6 +3,7 @@ import datetime as dt
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -66,17 +67,6 @@ class Erro(Exception):
 
 # ---------------------------------------------------------------- adb
 
-def _extrair_adb():
-    """No .exe/AppImage o adb vem embutido. Copia para uma pasta fixa, pois o servidor do adb continua rodando
-    depois que o programa fecha e prenderia a pasta temporária."""
-    origem = os.path.join(getattr(sys, "_MEIPASS", ""), "platform-tools")
-    if getattr(sys, "frozen", False) and os.path.isdir(origem):
-        try:
-            shutil.copytree(origem, os.path.join(PASTA, "platform-tools"), dirs_exist_ok=True)
-        except OSError:
-            pass  # adb em uso: a cópia já está lá
-
-
 def _ambiente():
     """O PyInstaller aponta LD_LIBRARY_PATH para as bibliotecas dele; o adb não deve herdar isso."""
     env = dict(os.environ)
@@ -86,7 +76,6 @@ def _ambiente():
 
 
 def achar_adb():
-    _extrair_adb()
     nome = "adb.exe" if WINDOWS else "adb"
     base = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
     for c in (os.path.join(base, "platform-tools", nome), os.path.join(PASTA, "platform-tools", nome)):
@@ -95,15 +84,34 @@ def achar_adb():
     return shutil.which("adb")
 
 
+def _certificados():
+    """No AppImage o Python procura os certificados onde o Ubuntu os guarda; outras distros usam outro lugar."""
+    contexto = ssl.create_default_context()
+    if not WINDOWS:
+        for caminho in ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+                        "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem"):
+            if os.path.isfile(caminho):
+                contexto.load_verify_locations(caminho)
+                break
+    return contexto
+
+
 def baixar_adb():
-    """Baixa o platform-tools oficial do Google (não vai junto com o programa)."""
+    """Baixa o platform-tools oficial do Google (o programa não o distribui)."""
     so = "windows" if WINDOWS else "linux"
     os.makedirs(PASTA, exist_ok=True)
     destino = os.path.join(PASTA, "platform-tools.zip")
-    urllib.request.urlretrieve(f"https://dl.google.com/android/repository/platform-tools-latest-{so}.zip", destino)
-    with zipfile.ZipFile(destino) as z:
-        z.extractall(PASTA)
-    os.remove(destino)
+    url = f"https://dl.google.com/android/repository/platform-tools-latest-{so}.zip"
+    try:
+        with urllib.request.urlopen(url, timeout=60, context=_certificados()) as origem, open(destino, "wb") as f:
+            shutil.copyfileobj(origem, f)
+        with zipfile.ZipFile(destino) as z:
+            z.extractall(PASTA)
+    except (OSError, zipfile.BadZipFile) as e:
+        raise Erro(f"Não consegui baixar o adb. Confira a internet e tente de novo.\n{e}")
+    finally:
+        if os.path.exists(destino):
+            os.remove(destino)
     if not WINDOWS:
         os.chmod(os.path.join(PASTA, "platform-tools", "adb"), 0o755)
 

@@ -424,8 +424,11 @@ class Janela(QMainWindow):
 
     def escanear(self, depois=None):
         if not nucleo.achar_adb():
-            if self.dialogo("Falta o adb", "Baixar agora do site oficial do Google? Ao baixar, você aceita os "
-                            "termos do Google.", "Baixar"):
+            if self.autoteste or self.dialogo(
+                    "Baixar o adb?", "Para falar com o celular falta o adb, uma ferramenta do Google.\n\n"
+                    "O programa baixa sozinho do site oficial (precisa de internet só desta vez).\n\n"
+                    "Ao baixar, você aceita os termos do Android SDK:\nhttps://developer.android.com/studio/terms",
+                    "Baixar"):
                 self.em_segundo_plano(nucleo.baixar_adb, lambda _: self.escanear(depois), "Baixando o adb...")
             return
         self.em_segundo_plano(nucleo.verificar, depois or self.mostrar, "Verificando... pode levar um minuto.")

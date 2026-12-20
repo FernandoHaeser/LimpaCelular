@@ -1,7 +1,8 @@
 # LimpaCelular
 
 Acha, remove e bloqueia adware em celulares Android pelo cabo USB (adb). Feito para quem conserta celulares.
-Funciona no Windows e no Linux, sem conta, sem nuvem e sem instalar nada no computador.
+Funciona no Windows e no Linux, sem conta, sem nuvem e sem instalar nada no computador. Na primeira vez, baixa
+sozinho o adb do Google (precisa de internet).
 
 ![Apps encontrados](screenshots/linux-2-encontrados.png)
 
@@ -20,7 +21,7 @@ Funciona no Windows e no Linux, sem conta, sem nuvem e sem instalar nada no comp
 
 1. No celular, ligue a **Depuração USB** (o programa explica como em "Mais > Como conectar o celular").
 2. Abra `LimpaCelular.exe` (Windows) ou `LimpaCelular-x86_64.AppImage` (Linux, glibc 2.39 ou mais nova).
-3. Clique em **Verificar celular**.
+3. Clique em **Verificar celular**. Na primeira vez, aceite baixar o adb.
 
 Listas, registro das ações e o adb ficam na pasta `LimpaCelular` do usuário.
 
@@ -34,7 +35,7 @@ Listas, registro das ações e o adb ficam na pasta `LimpaCelular` do usuário.
 
 ## Gerar os pacotes
 
-No Linux, com Docker, Wine, ImageMagick, curl e unzip:
+No Linux, com Docker, Wine, ImageMagick, e curl:
 
 ```sh
 ./empacotar.sh
@@ -52,6 +53,7 @@ O código deste projeto é [MIT](LICENSE). O que vem de terceiros tem licença p
 
 - `listas.py`: nomes de pacote de [AssoEchap/stalkerware-indicators](https://github.com/AssoEchap/stalkerware-indicators),
   [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- Os pacotes gerados incluem o **Qt / PySide6** (LGPL v3) e o **adb** do
-  [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools). O download do Google
-  segue os termos do Android SDK, que restringem a redistribuição: confira antes de publicar os binários.
+- Os pacotes gerados incluem o **Qt / PySide6** (LGPL v3).
+- O **adb** não é distribuído: o programa o baixa do
+  [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools), com o aceite do usuário
+  aos [termos do Android SDK](https://developer.android.com/studio/terms).
