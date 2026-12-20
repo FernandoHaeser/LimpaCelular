@@ -128,6 +128,28 @@ try:
     raise AssertionError("deveria recusar")
 except SystemExit:
     pass
+import os, sys, tempfile, types, zipfile
+import nucleo
+
+
+def curl_falso(args, **_):
+    with zipfile.ZipFile(args[args.index("-o") + 1], "w") as z:
+        z.writestr("platform-tools/adb.exe", "x")
+    return types.SimpleNamespace(returncode=0, stderr=b"")
+
+
+antes = nucleo.WINDOWS, nucleo.CURL, nucleo.PASTA, nucleo.subprocess.run
+with tempfile.TemporaryDirectory() as pasta:
+    nucleo.WINDOWS, nucleo.CURL, nucleo.PASTA, nucleo.subprocess.run = True, sys.executable, pasta, curl_falso
+    nucleo.baixar_adb()
+    assert os.path.isfile(os.path.join(pasta, "platform-tools", "adb.exe"))
+    nucleo.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=60, stderr=b"certificado")
+    try:
+        nucleo.baixar_adb()
+        raise AssertionError("deveria falhar")
+    except nucleo.Erro as e:
+        assert "certificado" in str(e)
+nucleo.WINDOWS, nucleo.CURL, nucleo.PASTA, nucleo.subprocess.run = antes
 print("tudo certo")
 
 # A fábrica gera um zip válido, com o bloco de assinatura v2 no lugar.

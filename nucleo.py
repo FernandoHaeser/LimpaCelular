@@ -21,6 +21,7 @@ except ImportError:
 PASTA = os.path.join(os.path.expanduser("~"), "LimpaCelular")
 REGISTRO = os.path.join(PASTA, "registro.txt")
 WINDOWS = os.name == "nt"
+CURL = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "curl.exe")
 
 # Classes de tela das redes de anúncio. Ter a biblioteca não é problema; abrir por cima de outro app é.
 ANUNCIO = re.compile(r"openadsdk|AdActivity|com\.applovin|com\.mbridge|com\.unity3d\.(services\.)?ads|"
@@ -108,8 +109,15 @@ def baixar_adb():
     destino = os.path.join(PASTA, "platform-tools.zip")
     url = f"https://dl.google.com/android/repository/platform-tools-latest-{so}.zip"
     try:
-        with urllib.request.urlopen(url, timeout=60, context=_certificados()) as origem, open(destino, "wb") as f:
-            shutil.copyfileobj(origem, f)
+        if WINDOWS and os.path.isfile(CURL):
+            # PC novo ainda não tem o certificado raiz: o Windows o instala quando o curl pede, não quando o Python pede.
+            r = subprocess.run([CURL, "-sSfL", "--max-time", "600", "-o", destino, url], capture_output=True,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if r.returncode:
+                raise OSError(r.stderr.decode("utf-8", "replace").strip())
+        else:
+            with urllib.request.urlopen(url, timeout=60, context=_certificados()) as origem, open(destino, "wb") as f:
+                shutil.copyfileobj(origem, f)
         with zipfile.ZipFile(destino) as z:
             z.extractall(PASTA)
     except (OSError, zipfile.BadZipFile) as e:
