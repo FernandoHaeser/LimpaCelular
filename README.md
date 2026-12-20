@@ -30,8 +30,9 @@ Listas, registro das ações e o adb ficam na pasta `LimpaCelular` do usuário.
 - A detecção usa o histórico recente de telas, que o Android guarda por pouco tempo.
 - Não detecta golpes bancários, spam de notificações nem anúncio em janela flutuante.
 - O bloqueio vale só para o nome de pacote bloqueado.
-- **Ainda não testado:** instalar o bloqueador gerado em um celular real e rodar o `.exe` num Windows de verdade
-  (só no Wine).
+- O bloqueio foi testado num Samsung Galaxy M52 (Android 13). Outros aparelhos, antivírus ou o Play Protect podem
+  agir de outra forma.
+- **Ainda não testado:** rodar o `.exe` num Windows de verdade (só no Wine).
 
 ## Gerar os pacotes
 
