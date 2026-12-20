@@ -47,7 +47,7 @@ pacotes["com.dti.samsung"] = {"instalado": "2008-12-31 13:00:00", "versao": "8",
 loja = "com.android.vending"
 dados = {"terceiros": {ADW: loja, JOGO: loja, LEITOR: loja, "com.bloq": "null"}, "pacotes": pacotes,
          "instalados": set(pacotes), "com_icone": {JOGO, LEITOR, ADW}, "sobrepor": set(), "instala": set(),
-         "acessibilidade": set(), "admin": set(), "anuncios": achados, "externas": {ADW: 2},
+         "acessibilidade": set(), "notificacoes": set(), "admin": set(), "anuncios": achados, "externas": {ADW: 2},
          "espioes": {}, "conhecidos": {}}
 apps = {a["pacote"]: a for a in classificar(dados, dt.datetime(2026, 12, 19, 13, 0))}
 assert {p: a["nivel"] for p, a in apps.items()} == {
@@ -150,6 +150,22 @@ with tempfile.TemporaryDirectory() as pasta:
     except nucleo.Erro as e:
         assert "certificado" in str(e)
 nucleo.WINDOWS, nucleo.CURL, nucleo.PASTA, nucleo.subprocess.run = antes
+# acessibilidade, notificações e tela cheia: acusam quem veio de fora; em app de loja ou de fábrica nada muda
+FORA, LOJA_APP, FAB = "com.fora.ajuda", "com.loja.relogio", "com.dti.fabrica"
+base = dict(instalado="2026-01-05 10:00:00", versao="1", desativado=False)
+d = dict(terceiros={FORA: "null", LOJA_APP: "com.android.vending"}, instalados={FORA, LOJA_APP, FAB},
+         pacotes={FORA: base, LOJA_APP: dict(base, tela_cheia=True), FAB: dict(base, tela_cheia=True)},
+         com_icone={FORA, LOJA_APP, FAB}, sobrepor=set(), instala=set(), acessibilidade={FORA}, admin=set(),
+         notificacoes={LOJA_APP, FAB}, anuncios={}, externas={}, espioes={}, conhecidos={})
+r = {a["pacote"]: a for a in nucleo.classificar(d, dt.datetime(2026, 12, 1))}
+assert r[FORA]["nivel"] == "SUSPEITO" and r[FORA]["acao_auto"] == "desativar", r[FORA]
+assert r[FORA]["motivos"] == ["Veio de fora das lojas e controla a tela (acessibilidade)."], r[FORA]
+assert r[LOJA_APP]["nivel"] == "OK" and r[LOJA_APP]["motivos"] == [], r[LOJA_APP]
+assert r[FAB]["nivel"] == "DISPENSÁVEL" and len(r[FAB]["motivos"]) == 1, r[FAB]
+d["acessibilidade"], d["pacotes"][FORA] = set(), dict(base, tela_cheia=True, pede_sobrepor=True)
+a = {a["pacote"]: a for a in nucleo.classificar(d, dt.datetime(2026, 12, 1))}[FORA]
+assert a["motivos"] == ["Veio de fora das lojas e desenha por cima de outros apps.",
+                        "Pode abrir uma tela inteira sozinho (aviso em tela cheia)."], a
 print("tudo certo")
 
 # A fábrica gera um zip válido, com o bloco de assinatura v2 no lugar.

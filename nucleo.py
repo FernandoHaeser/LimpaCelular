@@ -215,6 +215,7 @@ def ler_pacotes(dumpsys):
         info[m.group(1)] = {"instalado": campo(r"firstInstallTime=([\d\- :]+)").strip(),
                             "versao": campo(r"versionName=([^\n]*)").strip(),
                             "desativado": campo(r"User 0:.*?enabled=(\d)") in ("2", "3", "4"),
+                            "tela_cheia": "android.permission.USE_FULL_SCREEN_INTENT: granted=true" in bloco,
                             "pede_instalar": "android.permission.REQUEST_INSTALL_PACKAGES" in bloco,
                             "pede_sobrepor": "android.permission.SYSTEM_ALERT_WINDOW" in bloco}
     return info
@@ -244,6 +245,14 @@ def classificar(d, agora):
         sobrepoe = pacote in d["sobrepor"] or de_fora and info.get("pede_sobrepor", False)
         # Permissão só declarada no manifesto pesa apenas para quem veio de fora; nas lojas, só a já concedida.
         instala = pacote in d["instala"] or de_fora and info.get("pede_instalar", False)
+        # Outras formas de abrir tela sozinho ou espiar; só pesam em quem veio de fora (nas lojas há muito app honesto).
+        riscos = [(curto, linha) for tem, curto, linha in (
+            (pacote in d["acessibilidade"], "controla a tela (acessibilidade)",
+             "Usa acessibilidade (controla a tela)."),
+            (pacote in d["notificacoes"], "lê as notificações", "Lê as notificações do celular."),
+            (info.get("tela_cheia"), "pode abrir uma tela inteira sozinho",
+             "Pode abrir uma tela inteira sozinho (aviso em tela cheia)."),
+        ) if de_fora and tem]
         vezes = d["anuncios"].get(pacote, [])
         if vezes:
             motivos.append(f"Abriu anúncio por cima de outra tela {len(vezes)}x (última: {vezes[-1]}).")
@@ -262,6 +271,7 @@ def classificar(d, agora):
                     contexto.append(texto)
         if instala and not fabrica:
             contexto.append("Pode instalar outros apps.")
+        contexto += [linha for _, linha in riscos if linha not in contexto]
         recente = quando and (agora - quando).days <= 30
         if info["versao"] == "bloqueio":
             nivel, motivos, contexto = "BLOQUEADOR", ["App vazio que impede a volta de um adware. Não remova."], []
@@ -282,13 +292,19 @@ def classificar(d, agora):
         elif fabrica:
             nivel = "DISPENSÁVEL"
             motivos.append("Veio de fábrica; costuma empurrar apps ou propaganda.")
-        elif de_fora and (sobrepoe or instala):
+        elif de_fora and (sobrepoe or instala or riscos):
             nivel, so_origem = "SUSPEITO", True
-            motivos.insert(0, "Veio de fora das lojas e " + (
-                "desenha por cima de outros apps e instala apps." if sobrepoe and instala else
-                "desenha por cima de outros apps." if sobrepoe else "pode instalar outros apps."))
-            # o título acima já diz; não repetir nos detalhes
-            contexto = [c for c in contexto if not c.startswith(("Instalado por fora", "Pode "))]
+            # o título já diz; não repetir nos detalhes
+            repetidas = ["Instalado por fora da loja e não veio com o aparelho."]
+            if sobrepoe or instala:
+                titulo = ("desenha por cima de outros apps e instala apps." if sobrepoe and instala else
+                          "desenha por cima de outros apps." if sobrepoe else "pode instalar outros apps.")
+                repetidas += ["Pode aparecer por cima de outros apps.", "Pode instalar outros apps."]
+            else:
+                titulo = " e ".join(curto for curto, _ in riscos) + "."
+                repetidas += [linha for _, linha in riscos]
+            motivos.insert(0, "Veio de fora das lojas e " + titulo)
+            contexto = [c for c in contexto if c not in repetidas]
         else:
             nivel = "CONFERIR" if de_fora or len(contexto) >= 2 else "OK"
         if recente:
@@ -334,6 +350,7 @@ def coletar():
         "sobrepor": pacotes_em(shell("appops query-op SYSTEM_ALERT_WINDOW allow")),
         "instala": pacotes_em(shell("appops query-op REQUEST_INSTALL_PACKAGES allow")),
         "acessibilidade": set(re.findall(r"([\w.]+)/", shell("settings get secure enabled_accessibility_services"))),
+        "notificacoes": set(re.findall(r"([\w.]+)/", shell("settings get secure enabled_notification_listeners"))),
         "admin": set(re.findall(r"^\s+([\w.]+)/[\w.$]+:\s*$", admins, re.M)),
         "anuncios": anuncios_invasivos(historico),
         "pouco_historico": pouco_historico(historico),

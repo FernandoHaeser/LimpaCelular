@@ -10,8 +10,9 @@ sozinho o adb do Google (precisa de internet).
 
 ## O que faz
 
-- Acha apps que abrem anúncio por cima de outras telas, apps vindos de fora das lojas com permissões arriscadas
-  e apps de espionagem conhecidos.
+- Acha apps que abrem anúncio por cima de outras telas e apps de espionagem conhecidos.
+- Aponta apps vindos de fora das lojas que podem desenhar por cima de outros, instalar apps, controlar a tela
+  (acessibilidade), ler notificações ou abrir uma tela inteira sozinhos.
 - **Limpar tudo que for suspeito:** mostra o que achou e por quê, e só age depois da sua confirmação.
 - **Remover e bloquear:** no lugar do adware entra um app vazio, sem ícone e sem código, com o mesmo nome de pacote.
   Cada um é assinado com uma chave nova e descartada, então não pode ser atualizado, só removido.
