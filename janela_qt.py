@@ -1,6 +1,7 @@
 """Janela em Qt (PySide6), a mesma no Windows e no Linux: cartões, tema claro/escuro e poucas ações à vista."""
 import datetime as dt
 import os
+import re
 import sys
 import threading
 
@@ -205,7 +206,7 @@ class Janela(QMainWindow):
 
         topo = QHBoxLayout()
         topo.addWidget(rotulo("LimpaCelular", "nome", False))
-        self.versao = rotulo(nucleo.VERSAO if nucleo.VERSAO == "dev" else "v" + nucleo.VERSAO, "apagado", False)
+        self.versao = rotulo(("v" if re.match(r"\d+\.", nucleo.VERSAO) else "") + nucleo.VERSAO, "apagado", False)
         topo.addWidget(self.versao)
         self.aparelho = rotulo("", "apagado", False)
         topo.addWidget(self.aparelho)

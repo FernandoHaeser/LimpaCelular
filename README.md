@@ -32,7 +32,8 @@ Listas, registro das ações e o adb ficam na pasta `LimpaCelular` do usuário.
 - O bloqueio vale só para o nome de pacote bloqueado.
 - O bloqueio foi testado num Samsung Galaxy M52 (Android 13). Outros aparelhos, antivírus ou o Play Protect podem
   agir de outra forma.
-- **Ainda não testado:** rodar o `.exe` num Windows de verdade (só no Wine).
+- O `.exe` foi testado num Windows 10 em máquina virtual, verificando o celular. **Ainda não testado:** o celular
+  ligado por cabo USB num Windows (driver do fabricante).
 
 ## Gerar os pacotes
 
