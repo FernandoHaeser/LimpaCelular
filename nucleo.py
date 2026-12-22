@@ -104,7 +104,7 @@ def _certificados():
 
 def baixar_adb():
     """Baixa o platform-tools oficial do Google (o programa não o distribui)."""
-    so = "windows" if WINDOWS else "linux"
+    so = "windows" if WINDOWS else "darwin" if sys.platform == "darwin" else "linux"
     os.makedirs(PASTA, exist_ok=True)
     destino = os.path.join(PASTA, "platform-tools.zip")
     url = f"https://dl.google.com/android/repository/platform-tools-latest-{so}.zip"
@@ -517,7 +517,8 @@ def executar(acao, apps):
     if acao == "abrir":
         return None, "\n".join(erros) or "Veja o nome e o ícone na tela do celular."
     mensagem = "\n\n".join(erros) or "Feito."
-    if acao in ("bloquear", "limpar") and not erros:
+    bloqueou = acao == "bloquear" or acao == "limpar" and any(a["acao_auto"] == "bloquear" for a in apps)
+    if bloqueou and not erros:
         mensagem = ('Removido e bloqueado.\n\nSe o antivírus acusar o app "Bloqueado: ...", escolha Ignorar: '
                     "ele é vazio, mas usa o mesmo nome do app removido.")
     return verificar(), mensagem

@@ -177,3 +177,61 @@ from fabrica import criar_bloqueador
 apk = criar_bloqueador(ADW)
 assert b"APK Sig Block 42" in apk and zipfile.ZipFile(io.BytesIO(apk)).namelist() == ["AndroidManifest.xml"]
 print("fábrica ok")
+
+# Linha de comando (usada pela skill): sem --sim nada muda, e --limpar não toca em espião.
+import limpacelular
+
+chamadas = []
+antes = nucleo.verificar, nucleo.adb, nucleo.PASTA, nucleo.REGISTRO, nucleo.CONHECIDOS
+solto = {"pacote": "com.solto.tela", "nivel": "SUSPEITO", "acao_auto": "desativar", "fabrica": False, "loja": "null",
+         "instalado": "2026-01-01 10:00", "desativado": False, "motivos": ["Veio de fora das lojas."]}
+tela = [solto, dict(solto, pacote="com.espiao", nivel="ESPIÃO")]
+with tempfile.TemporaryDirectory() as pasta:
+    nucleo.verificar = lambda: ("celular", tela)
+    nucleo.adb = lambda *a, **k: chamadas.append(a) or "ok"
+    nucleo.PASTA, nucleo.REGISTRO = pasta, os.path.join(pasta, "registro.txt")
+    nucleo.CONHECIDOS = os.path.join(pasta, "conhecidos.txt")
+    for args in (["--limpar"], ["--remover", "com.solto.tela"], ["--bloquear", "com.espiao"]):
+        assert "Nada foi feito" in limpacelular.comando(args)
+    assert "com.espiao" not in limpacelular.comando(["--limpar"])
+    for args in (["--limpar", "--sim"], ["--limpar", "com.espiao", "--sim"], ["--remover", "--sim"],
+                 ["--remvoer", "com.solto.tela"], ["--remover", "com.nao.existe", "--sim"], ["--sim"]):
+        try:
+            limpacelular.comando(args)
+            raise AssertionError(f"deveria recusar {args}")
+        except nucleo.Erro:
+            pass
+    assert chamadas == []
+    assert "--limpar com.solto.tela=desativar --sim" in limpacelular.comando(["--limpar"])
+    solto["acao_auto"] = "bloquear"  # o app piorou entre a prévia e o --sim
+    for args in (["--limpar", "com.solto.tela=desativar", "--sim"], ["--limpar", "com.solto.tela", "--sim"]):
+        try:
+            limpacelular.comando(args)
+            raise AssertionError(f"deveria recusar {args}")
+        except nucleo.Erro:
+            pass
+    assert chamadas == []
+    solto["acao_auto"] = "desativar"
+    saida = limpacelular.comando(["--limpar", "com.solto.tela=desativar", "--sim"])
+    assert chamadas == [("shell", "pm disable-user --user 0 com.solto.tela")] and saida.startswith("Feito."), saida
+nucleo.verificar, nucleo.adb, nucleo.PASTA, nucleo.REGISTRO, nucleo.CONHECIDOS = antes
+
+# No macOS o adb é o pacote darwin.
+urls = []
+
+
+def sem_rede(url, **_):
+    urls.append(url)
+    raise OSError("sem rede")
+
+
+antes = nucleo.WINDOWS, nucleo.PASTA, nucleo.urllib.request.urlopen, sys.platform
+with tempfile.TemporaryDirectory() as pasta:
+    nucleo.WINDOWS, nucleo.PASTA, nucleo.urllib.request.urlopen, sys.platform = False, pasta, sem_rede, "darwin"
+    try:
+        nucleo.baixar_adb()
+    except nucleo.Erro:
+        pass
+nucleo.WINDOWS, nucleo.PASTA, nucleo.urllib.request.urlopen, sys.platform = antes
+assert urls[0].endswith("platform-tools-latest-darwin.zip"), urls
+print("linha de comando ok")

@@ -101,6 +101,28 @@ jobs:
           path: dist/LimpaCelular-*-x86_64.AppImage
           if-no-files-found: error
 
+  # Não há pacote para macOS: só confere que o código-fonte (janela e skill) funciona lá.
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Testes e adb com o Python do sistema
+        run: |
+          /usr/bin/python3 --version
+          /usr/bin/python3 teste.py
+          /usr/bin/python3 limpacelular.py --baixar-adb
+          "$HOME/LimpaCelular/platform-tools/adb" version
+          /usr/bin/python3 limpacelular.py --verificar | tee saida.txt || true
+          grep "Nenhum celular encontrado" saida.txt
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install PySide6-Essentials==6.8.3
+      - name: Janela
+        run: QT_QPA_PLATFORM=offscreen python teste_janela.py
+
   anexar:
     if: github.event_name == 'release'
     needs: [windows, linux]

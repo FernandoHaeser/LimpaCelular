@@ -1,7 +1,7 @@
 # LimpaCelular
 
 Acha, remove e bloqueia adware em celulares Android pelo cabo USB (adb). Feito para quem conserta celulares.
-Funciona no Windows e no Linux, sem conta, sem nuvem e sem instalar nada no computador. Na primeira vez, baixa
+Funciona no Windows e no Linux (e no macOS, pelo código-fonte), sem conta, sem nuvem e sem instalar nada no computador. Na primeira vez, baixa
 sozinho o adb do Google (precisa de internet).
 
 ![Apps encontrados](screenshots/linux-2-encontrados.png)
@@ -26,6 +26,23 @@ sozinho o adb do Google (precisa de internet).
 
 Listas, registro das ações e o adb ficam na pasta `LimpaCelular` do usuário.
 
+## Usar com uma IA (skill)
+
+Este repositório também é uma skill ([SKILL.md](SKILL.md)) para assistentes que rodam comandos no computador onde o
+celular está ligado (Claude Code, Codex, Cursor, OpenCode e outros). Chat no navegador ou no celular não serve.
+Precisa de Python 3.9 ou mais novo.
+
+```sh
+npx skills add -g burnermanx/LimpaCelular     # precisa do Node 22.20 ou mais novo
+```
+
+Sem Node, clone o repositório na pasta de skills do seu assistente (no Claude Code,
+`git clone https://github.com/burnermanx/LimpaCelular ~/.claude/skills/limpacelular`). Depois peça, por exemplo,
+"tem vírus no celular que liguei no cabo".
+
+A IA mostra o que achou e pede sua confirmação antes de mexer. A lista de apps suspeitos do celular vai para o
+provedor da IA que você usar; a janela do programa não envia nada.
+
 ## Limites
 
 - A detecção usa o histórico recente de telas, que o Android guarda por pouco tempo.
@@ -47,7 +64,8 @@ No Linux, com Docker, Wine, ImageMagick, e curl:
 No GitHub, o workflow **Pacotes** gera o zip do Windows e o AppImage quando uma release é publicada e os anexa a
 ela. A tag da release (ex.: `v1.0.0`) vira a versão mostrada no programa. Antes de publicar, ensaie em Actions > Pacotes > Run workflow.
 
-Do código-fonte: `pip install PySide6-Essentials` e `python3 limpacelular.py`.
+Do código-fonte (Windows, Linux ou macOS): `pip install PySide6-Essentials` e `python3 limpacelular.py`.
+Não há pacote pronto para macOS.
 
 Testes: `python3 teste.py` e `QT_QPA_PLATFORM=offscreen python3 teste_janela.py`.
 
