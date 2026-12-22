@@ -29,6 +29,7 @@ Se ainda houver anúncio e nada for achado: peça para o usuário deixar o anún
 
 ## Regras
 
+- Se o terminal perguntar "Fazer agora?", responda `n` e siga os passos acima.
 - **Nunca** passe `--sim` sem o OK do usuário para aqueles apps. Remover apaga os dados do app.
 - **ESPIÃO**: antes de qualquer ação, avise que o dono do celular precisa saber; remover pode alertar quem
   instalou e colocar a pessoa em risco.

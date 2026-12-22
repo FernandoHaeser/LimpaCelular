@@ -1,4 +1,4 @@
-# Gera o zip do Windows e o AppImage do Linux. Numa release publicada, anexa os dois a ela.
+# Gera o zip do Windows, o AppImage do Linux e a linha de comando dos três sistemas. Numa release publicada, anexa tudo.
 # "Run workflow" (manual) é o ensaio: gera os arquivos como artefatos, sem release.
 name: Pacotes
 
@@ -101,7 +101,63 @@ jobs:
           path: dist/LimpaCelular-*-x86_64.AppImage
           if-no-files-found: error
 
-  # Não há pacote para macOS: só confere que o código-fonte (janela e skill) funciona lá.
+  # Linha de comando: um executável por sistema, sem Qt.
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, nome: windows-x86_64}
+          - {os: ubuntu-22.04, nome: linux-x86_64}  # glibc 2.35
+          - {os: macos-latest, nome: macos-arm64}
+          - {os: macos-15-intel, nome: macos-x86_64}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller==6.16.0
+      - name: Testes
+        run: python teste.py
+      - name: Gerar o executável
+        run: |
+          mkdir -p build dist
+          echo "VERSAO=$(python gerar_versao.py)" >> "$GITHUB_ENV"
+          pyinstaller -y --log-level WARN --onefile --name LimpaCelular-cli --specpath build --workpath build/pyi \
+              --distpath dist --exclude-module janela_qt --exclude-module PySide6 --exclude-module tkinter \
+              limpacelular.py
+      # Sem celular no runner: confere que o executável abre, baixa o adb e o usa.
+      - name: Abrir o executável
+        timeout-minutes: 6
+        run: |
+          ./dist/LimpaCelular-cli --ajuda
+          ./dist/LimpaCelular-cli --baixar-adb
+          ./dist/LimpaCelular-cli --verificar | tee build/saida.txt || true
+          grep -a "Nenhum celular encontrado" build/saida.txt
+      - name: Compactar
+        env:
+          NOME: ${{ matrix.nome }}
+        run: |
+          cp LICENSE README.md dist/
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then
+            python -m zipfile -c "LimpaCelular-cli-$VERSAO-$NOME.zip" LimpaCelular-cli.exe LICENSE README.md
+          else
+            tar czf "LimpaCelular-cli-$VERSAO-$NOME.tar.gz" LimpaCelular-cli LICENSE README.md
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-${{ matrix.nome }}
+          path: dist/LimpaCelular-cli-*
+          if-no-files-found: error
+
+  # Não há pacote da janela para macOS: só confere que o código-fonte (janela e skill) funciona lá.
   macos:
     runs-on: macos-latest
     steps:
@@ -125,18 +181,18 @@ jobs:
 
   anexar:
     if: github.event_name == 'release'
-    needs: [windows, linux]
+    needs: [windows, linux, cli]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: "{windows,linux}"
+          pattern: "{windows,linux,cli-*}"
           merge-multiple: true
       - name: Anexar à release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" LimpaCelular-*-windows.zip LimpaCelular-*-x86_64.AppImage --clobber
+        run: gh release upload "$TAG" LimpaCelular-* --clobber

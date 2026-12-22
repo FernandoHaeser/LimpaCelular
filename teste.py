@@ -201,7 +201,12 @@ with tempfile.TemporaryDirectory() as pasta:
             raise AssertionError(f"deveria recusar {args}")
         except nucleo.Erro:
             pass
+    for args in (["--limpar"], ["--remover", "com.solto.tela"]):
+        assert limpacelular.comando(args, lambda _: False) == "Nada foi feito."
     assert chamadas == []
+    assert limpacelular.comando(["--desativar", "com.solto.tela"], lambda _: True).startswith("Feito.")
+    assert chamadas == [("shell", "pm disable-user --user 0 com.solto.tela")]
+    chamadas.clear()
     assert "--limpar com.solto.tela=desativar --sim" in limpacelular.comando(["--limpar"])
     solto["acao_auto"] = "bloquear"  # o app piorou entre a prévia e o --sim
     for args in (["--limpar", "com.solto.tela=desativar", "--sim"], ["--limpar", "com.solto.tela", "--sim"]):

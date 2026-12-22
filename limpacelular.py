@@ -2,23 +2,33 @@
 
 Uso: python3 limpacelular.py                  abre a janela (precisa do PySide6)
 
-Linha de comando (só precisa do Python):
+Linha de comando (o executável LimpaCelular-cli, ou o python3 limpacelular.py, sem o PySide6):
   --verificar [arq]             relatório, sem mudar nada no celular
   --na-tela                     qual app está na tela agora
   --baixar-adb                  baixa o adb do Google
   --limpar [pacote...] [--sim]  o que foi pego abrindo anúncio, ou chegou junto com quem abriu
   --AÇÃO pacote... [--sim]      AÇÃO: bloquear, remover, desbloquear, desativar, reativar, confiar, desconfiar, abrir
-Sem --sim, nada é alterado: só aparece o que seria feito.
+  --ajuda                       este texto
+Sem --sim, as ações perguntam antes no terminal; fora de um terminal, só mostram o que fariam.
 """
 import sys
 
 import nucleo
 
 
-def comando(args):
+def perguntar(texto):
+    try:
+        return input(f"{texto}\n\nFazer agora? [s/N] ").strip().lower() in ("s", "sim")
+    except (EOFError, KeyboardInterrupt):
+        return False
+
+
+def comando(args, pergunta=None):
     """Um comando da linha de comando; devolve o texto para mostrar."""
     sim = "--sim" in args
     cmd, *pacotes = [a for a in args if a != "--sim"] or [""]
+    if cmd in ("--ajuda", "--help", "-h"):
+        return __doc__
     if cmd == "--verificar":
         return nucleo.relatorio(*nucleo.verificar())
     if cmd == "--na-tela":
@@ -50,8 +60,11 @@ def comando(args):
     if not sim and acao != "abrir":
         texto = (nucleo.confirmacao_limpeza(alvos) if limpar else
                  f"{nucleo.ACOES[acao]}:\n{nucleo.confirmacao(acao, alvos)}")
-        nomes = " ".join(f"{a['pacote']}={a['acao_auto']}" if limpar else a["pacote"] for a in alvos)
-        return f"{texto}\n\nNada foi feito. Depois do OK do usuário, rode:\n  {cmd} {nomes} --sim"
+        if not pergunta:
+            nomes = " ".join(f"{a['pacote']}={a['acao_auto']}" if limpar else a["pacote"] for a in alvos)
+            return f"{texto}\n\nNada foi feito. Depois do OK do usuário, rode:\n  {cmd} {nomes} --sim"
+        if not pergunta(texto):
+            return "Nada foi feito."
     nova, mensagem = nucleo.executar(acao, alvos)
     return f"{mensagem}\n\n{nucleo.relatorio(*nova)}" if nova else mensagem
 
@@ -59,7 +72,10 @@ def comando(args):
 def main():
     args = sys.argv[1:]
     if args in ([], ["--autoteste"]):
-        import janela_qt  # só aqui: a linha de comando não precisa do Qt
+        try:
+            import janela_qt  # só aqui: a linha de comando não precisa do Qt
+        except ImportError as e:  # o LimpaCelular-cli não leva o Qt
+            sys.exit(f"{__doc__}\nSem a janela ({e}).")
         janela_qt.abrir(autoteste=bool(args))
         return
     if sys.stdout:  # o .exe não tem console
@@ -67,10 +83,13 @@ def main():
     # --verificar aceita um arquivo de saída
     arquivo = args.pop(1) if args[0] == "--verificar" and len(args) > 1 else None
     codigo = 0
+    terminal = sys.stdin and sys.stdout and sys.stdin.isatty() and sys.stdout.isatty()
     try:
-        saida = comando(args)
+        saida = comando(args, perguntar if terminal else None)
     except nucleo.Erro as e:
         saida, codigo = str(e), 1
+        if not nucleo.achar_adb() and args[0] != "--baixar-adb":
+            saida += "\nBaixe o adb do Google com: --baixar-adb"
     if arquivo:
         with open(arquivo, "w", encoding="utf-8") as f:
             f.write(saida)

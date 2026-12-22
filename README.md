@@ -26,6 +26,21 @@ sozinho o adb do Google (precisa de internet).
 
 Listas, registro das ações e o adb ficam na pasta `LimpaCelular` do usuário.
 
+## Linha de comando
+
+Os arquivos `LimpaCelular-cli-*` das releases rodam no terminal em Windows, Linux (glibc 2.35 ou mais nova) e macOS
+(`arm64` para chips Apple, `x86_64` para Intel), sem Python e sem janela.
+
+```sh
+./LimpaCelular-cli --baixar-adb     # só na primeira vez; vale o aceite dos termos do Android SDK
+./LimpaCelular-cli --verificar      # não muda nada no celular
+./LimpaCelular-cli --limpar         # mostra o que faria e pergunta antes
+./LimpaCelular-cli --ajuda          # os demais comandos
+```
+
+No Windows é `LimpaCelular-cli.exe`. No macOS o arquivo não é assinado pela Apple; se o sistema bloquear, rode uma vez
+`xattr -d com.apple.quarantine LimpaCelular-cli`.
+
 ## Usar com uma IA (skill)
 
 Este repositório também é uma skill ([SKILL.md](SKILL.md)) para assistentes que rodam comandos no computador onde o
@@ -65,7 +80,7 @@ No GitHub, o workflow **Pacotes** gera o zip do Windows e o AppImage quando uma 
 ela. A tag da release (ex.: `v1.0.0`) vira a versão mostrada no programa. Antes de publicar, ensaie em Actions > Pacotes > Run workflow.
 
 Do código-fonte (Windows, Linux ou macOS): `pip install PySide6-Essentials` e `python3 limpacelular.py`.
-Não há pacote pronto para macOS.
+No macOS a janela só roda do código-fonte; o pacote pronto é o da linha de comando.
 
 Testes: `python3 teste.py` e `QT_QPA_PLATFORM=offscreen python3 teste_janela.py`.
 
