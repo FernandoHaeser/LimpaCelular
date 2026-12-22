@@ -1,6 +1,7 @@
 """LimpaCelular: acha, remove e bloqueia adware em celulares Android usando o adb.
 
-Uso: python3 limpacelular.py                  abre a janela (precisa do PySide6)
+Uso: python3 limpacelular.py                  abre a janela (PySide6); sem ela, a tela cheia no terminal
+     python3 limpacelular.py --tui            tela cheia no terminal (sempre)
 
 Linha de comando (o executável LimpaCelular-cli, ou o python3 limpacelular.py, sem o PySide6):
   --verificar [arq]             relatório, sem mudar nada no celular
@@ -71,19 +72,31 @@ def comando(args, pergunta=None):
 
 def main():
     args = sys.argv[1:]
+    terminal = sys.stdin and sys.stdout and sys.stdin.isatty() and sys.stdout.isatty()
     if args in ([], ["--autoteste"]):
         try:
             import janela_qt  # só aqui: a linha de comando não precisa do Qt
         except ImportError as e:  # o LimpaCelular-cli não leva o Qt
-            sys.exit(f"{__doc__}\nSem a janela ({e}).")
-        janela_qt.abrir(autoteste=bool(args))
+            if args or not terminal:
+                sys.exit(f"{__doc__}\nSem a janela ({e}).")
+            args = ["--tui"]
+        else:
+            janela_qt.abrir(autoteste=bool(args))
+            return
+    if args == ["--tui"]:
+        try:
+            import tui
+        except ImportError as e:  # Python do Windows não traz o curses
+            sys.exit(f"{__doc__}\nSem a tela cheia ({e}). No Windows: pip install windows-curses")
+        if not terminal:
+            sys.exit("--tui precisa de um terminal.")
+        tui.abrir()
         return
     if sys.stdout:  # o .exe não tem console
         sys.stdout.reconfigure(encoding="utf-8")
     # --verificar aceita um arquivo de saída
     arquivo = args.pop(1) if args[0] == "--verificar" and len(args) > 1 else None
     codigo = 0
-    terminal = sys.stdin and sys.stdout and sys.stdin.isatty() and sys.stdout.isatty()
     try:
         saida = comando(args, perguntar if terminal else None)
     except nucleo.Erro as e:

@@ -123,8 +123,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyinstaller==6.16.0
+      - if: runner.os == 'Windows'  # nos outros o curses vem no Python
+        run: pip install windows-curses==2.4.2
       - name: Testes
-        run: python teste.py
+        run: |
+          python teste.py
+          python teste_tui.py
       - name: Gerar o executável
         run: |
           mkdir -p build dist
@@ -140,6 +144,51 @@ jobs:
           ./dist/LimpaCelular-cli --baixar-adb
           ./dist/LimpaCelular-cli --verificar | tee build/saida.txt || true
           grep -a "Nenhum celular encontrado" build/saida.txt
+          # sem terminal só dá para conferir que o curses entrou no executável
+          (./dist/LimpaCelular-cli --tui 2>&1 || true) | grep -a "precisa de um terminal"
+      # Num terminal de verdade: pega falta de terminfo no executável.
+      - name: Abrir a tela cheia
+        if: runner.os != 'Windows'
+        timeout-minutes: 2
+        env:
+          TERM: xterm-256color
+        run: |
+          python - <<'EOF'
+          import os, pty, sys, time
+          pid, fd = pty.fork()
+          if not pid:
+              os.execv("dist/LimpaCelular-cli", ["LimpaCelular-cli"])  # sem argumentos, como no duplo clique
+          saida = b""
+          while b"conecte o celular" not in saida:
+              saida += os.read(fd, 4096)
+          os.write(fd, b"q")
+          try:
+              while os.read(fd, 4096):
+                  pass
+          except OSError:
+              pass
+          sys.exit(os.waitpid(pid, 0)[1] != 0)
+          EOF
+      # No Windows, num ConPTY: o mesmo que o duplo clique.
+      - name: Abrir a tela cheia (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 2
+        run: |
+          pip install pywinpty==3.0.2
+          python - <<'EOF'
+          import sys, time, winpty
+          p = winpty.PtyProcess.spawn(["dist\\LimpaCelular-cli.exe"], dimensions=(30, 100))
+          saida = ""
+          while "conecte o celular" not in saida:
+              saida += p.read(4096)
+          p.write("q")
+          try:
+              while True:
+                  p.read(4096)
+          except EOFError:
+              pass
+          sys.exit(p.wait())
+          EOF
       - name: Compactar
         env:
           NOME: ${{ matrix.nome }}
@@ -168,6 +217,7 @@ jobs:
         run: |
           /usr/bin/python3 --version
           /usr/bin/python3 teste.py
+          /usr/bin/python3 teste_tui.py
           /usr/bin/python3 limpacelular.py --baixar-adb
           "$HOME/LimpaCelular/platform-tools/adb" version
           /usr/bin/python3 limpacelular.py --verificar | tee saida.txt || true

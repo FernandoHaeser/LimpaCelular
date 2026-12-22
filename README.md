@@ -32,6 +32,7 @@ Os arquivos `LimpaCelular-cli-*` das releases rodam no terminal em Windows, Linu
 (`arm64` para chips Apple, `x86_64` para Intel), sem Python e sem janela.
 
 ```sh
+./LimpaCelular-cli                  # tela cheia no terminal: verificar, marcar e limpar
 ./LimpaCelular-cli --baixar-adb     # só na primeira vez; vale o aceite dos termos do Android SDK
 ./LimpaCelular-cli --verificar      # não muda nada no celular
 ./LimpaCelular-cli --limpar         # mostra o que faria e pergunta antes
@@ -40,6 +41,9 @@ Os arquivos `LimpaCelular-cli-*` das releases rodam no terminal em Windows, Linu
 
 No Windows é `LimpaCelular-cli.exe`. No macOS o arquivo não é assinado pela Apple; se o sistema bloquear, rode uma vez
 `xattr -d com.apple.quarantine LimpaCelular-cli`.
+
+Na tela cheia (`--tui`, ou abrindo sem argumentos) as ações são as mesmas da janela, com as mesmas
+confirmações; as teclas aparecem no rodapé. No Windows, um duplo clique no `LimpaCelular-cli.exe` já a abre.
 
 ## Usar com uma IA (skill)
 
@@ -81,9 +85,10 @@ No GitHub, o workflow **Pacotes** gera o zip do Windows, o AppImage e a linha de
 release é publicada, e anexa tudo a ela. A tag da release (ex.: `v1.0.0`) vira a versão mostrada no programa. Antes de publicar, ensaie em Actions > Pacotes > Run workflow.
 
 Do código-fonte (Windows, Linux ou macOS): `pip install PySide6-Essentials` e `python3 limpacelular.py`.
+Só a tela cheia: `python3 limpacelular.py --tui`, sem `pip install` (no Windows, `pip install windows-curses`).
 No macOS a janela só roda do código-fonte; o pacote pronto é o da linha de comando.
 
-Testes: `python3 teste.py` e `QT_QPA_PLATFORM=offscreen python3 teste_janela.py`.
+Testes: `python3 teste.py`, `python3 teste_tui.py` e `QT_QPA_PLATFORM=offscreen python3 teste_janela.py`.
 
 `python3 atualizar_listas.py` (precisa de PyYAML) atualiza a lista de espiões.
 
@@ -94,6 +99,8 @@ O código deste projeto é [MIT](LICENSE). O que vem de terceiros tem licença p
 - `listas.py`: nomes de pacote de [AssoEchap/stalkerware-indicators](https://github.com/AssoEchap/stalkerware-indicators),
   [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Os pacotes gerados incluem o **Qt / PySide6** (LGPL v3).
+- O `LimpaCelular-cli.exe` inclui o [windows-curses](https://github.com/zephyrproject-rtos/windows-curses)
+  (licença PSF) e o PDCurses (domínio público).
 - O **adb** não é distribuído: o programa o baixa do
   [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools), com o aceite do usuário
   aos [termos do Android SDK](https://developer.android.com/studio/terms).
