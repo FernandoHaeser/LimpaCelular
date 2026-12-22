@@ -1,7 +1,7 @@
 # LimpaCelular
 
 Acha, remove e bloqueia adware em celulares Android pelo cabo USB (adb). Feito para quem conserta celulares.
-Funciona no Windows e no Linux (e no macOS, pelo código-fonte), sem conta, sem nuvem e sem instalar nada no computador. Na primeira vez, baixa
+Funciona no Windows e no Linux (no macOS, pela linha de comando ou pelo código-fonte), sem conta, sem nuvem e sem instalar nada no computador. Na primeira vez, baixa
 sozinho o adb do Google (precisa de internet).
 
 ![Apps encontrados](screenshots/linux-2-encontrados.png)
@@ -67,6 +67,7 @@ provedor da IA que você usar; a janela do programa não envia nada.
   agir de outra forma.
 - O `.exe` foi testado num Windows 10 em máquina virtual, verificando o celular. **Ainda não testado:** o celular
   ligado por cabo USB num Windows (driver do fabricante).
+- No macOS, nenhum celular foi ligado por cabo ainda.
 
 ## Gerar os pacotes
 
@@ -76,8 +77,8 @@ No Linux, com Docker, Wine, ImageMagick, e curl:
 ./empacotar.sh
 ```
 
-No GitHub, o workflow **Pacotes** gera o zip do Windows e o AppImage quando uma release é publicada e os anexa a
-ela. A tag da release (ex.: `v1.0.0`) vira a versão mostrada no programa. Antes de publicar, ensaie em Actions > Pacotes > Run workflow.
+No GitHub, o workflow **Pacotes** gera o zip do Windows, o AppImage e a linha de comando dos três sistemas quando uma
+release é publicada, e anexa tudo a ela. A tag da release (ex.: `v1.0.0`) vira a versão mostrada no programa. Antes de publicar, ensaie em Actions > Pacotes > Run workflow.
 
 Do código-fonte (Windows, Linux ou macOS): `pip install PySide6-Essentials` e `python3 limpacelular.py`.
 No macOS a janela só roda do código-fonte; o pacote pronto é o da linha de comando.
